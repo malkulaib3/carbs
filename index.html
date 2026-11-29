@@ -24,7 +24,14 @@ button{border:0;border-radius:12px;padding:12px 14px;background:var(--card);bord
 .row{display:flex;gap:8px;margin:12px 0}
 input{flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--card)}
 #list button{display:block;width:100%;text-align:right;margin-bottom:6px}
-#card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-top:8px}
+#card,#tray{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-top:8px}
+#tray h2{margin:0 0 6px;font-size:18px}
+#tray[hidden]{display:none}
+.trow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--bd)}
+.trow span{flex:1}
+.trow button{padding:4px 10px}
+.add{width:100%;margin-top:14px;padding:14px;background:var(--acc);color:#12302c;border:0;font-weight:700}
+#trayClear{width:100%}
 #card h2{margin:0;font-size:19px}
 small,.mut{color:var(--mut)}
 .carb{text-align:center;margin:14px 0;padding:14px;border-radius:14px;background:color-mix(in srgb,var(--acc) 18%,transparent)}
@@ -71,7 +78,15 @@ details button{flex:1}
     <div class="qty"><button id="minus">−</button><input id="g" type="number" inputmode="decimal" min="0" step="1"><button id="plus">+</button></div>
     <div class="chips" id="chips"></div>
     <table id="det"></table>
-    <button class="big" id="again" style="margin-top:14px">🔍 بحث جديد</button>
+    <button class="add" id="addBtn">➕ أضف إلى مجموع الوجبة (اختياري)</button>
+    <button class="big" id="again" style="margin-top:10px">🔍 بحث جديد</button>
+  </section>
+
+  <section id="tray" hidden>
+    <h2>🧮 مجموع الوجبة</h2>
+    <div id="trayList"></div>
+    <div class="carb"><b id="trayTotal">0</b>جم كربوهيدرات (المجموع)</div>
+    <button id="trayClear">🗑️ مسح الكل وابدأ من جديد</button>
   </section>
 
   <details>
@@ -81,7 +96,7 @@ details button{flex:1}
       <button id="syncBtn">🔄 مزامنة من الإنترنت</button>
     </div>
   </details>
-  <p class="note"><a href="help.html">📖 تعليمات الاستخدام</a> · الإصدار الأول · 19 نوفمبر 2026</p>
+  <p class="note"><a href="help.html">📖 تعليمات الاستخدام</a> · الإصدار الأول · 29 نوفمبر 2026</p>
   <p class="note">القيم مأخوذة من الملصق الغذائي وتقريبية؛ تحقّق من الملصق عند الشك، واتبع خطة جرعات الإنسولين التي حددها طبيبك.</p>
 </main>
 
@@ -209,6 +224,33 @@ function upd(){
 $('#g').oninput=upd;
 $('#plus').onclick=()=>{$('#g').value=r1((parseFloat($('#g').value)||0)+5);upd()};
 $('#minus').onclick=()=>{$('#g').value=Math.max(0,r1((parseFloat($('#g').value)||0)-5));upd()};
+// ---------- مجموع الوجبة (اختياري) ----------
+let tray=[];
+try{const t=JSON.parse(localStorage.getItem('carbtray')||'null');if(t&&Date.now()-t.t<4*3600e3)tray=t.items||[]}catch(e){}
+const saveTray=()=>{try{localStorage.setItem('carbtray',JSON.stringify({t:Date.now(),items:tray}))}catch(e){}};
+function renderTray(){
+  $('#tray').hidden=!tray.length;$('#trayList').innerHTML='';let tot=0;
+  tray.forEach((x,i)=>{
+    tot+=x.c;const d=document.createElement('div');d.className='trow';
+    const a=document.createElement('span');a.textContent=x.name+' ('+x.g+' '+x.u+')';
+    const b=document.createElement('b');b.textContent=x.c+' جم';
+    const r=document.createElement('button');r.textContent='✕';r.setAttribute('aria-label','حذف الصنف');
+    r.onclick=()=>{tray.splice(i,1);saveTray();renderTray()};
+    d.append(a,b,r);$('#trayList').append(d);
+  });
+  $('#trayTotal').textContent=tot;
+}
+$('#addBtn').onclick=()=>{
+  if(!cur)return;
+  const g=parseFloat($('#g').value)||0;
+  if(g<=0){msg('اكتب كمية أكبر من صفر');return}
+  tray.push({name:cur.name,g:r1(g),u:cur.u||'جم/مل',c:r0(cur.c*g/cur.s)});
+  saveTray();renderTray();resetAll();msg('تمت الإضافة إلى مجموع الوجبة ✓');
+  $('#tray').scrollIntoView({behavior:'smooth'});
+};
+$('#trayClear').onclick=()=>{if(confirm('مسح كل الأصناف وبدء مجموع جديد؟')){tray=[];saveTray();renderTray()}};
+renderTray();
+
 $('#goBtn').onclick=()=>search();
 $('#q').oninput=()=>search(true);
 $('#q').onkeydown=e=>{if(e.key==='Enter')search()};
