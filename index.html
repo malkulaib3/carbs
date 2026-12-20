@@ -45,7 +45,10 @@ small,.mut{color:var(--mut)}
 table{width:100%;border-collapse:collapse;margin-top:10px}
 td{padding:5px 0;border-top:1px solid var(--bd)}
 td:last-child{text-align:left}
-.srv{margin:10px 0 0;padding:10px 12px;border:2px solid var(--acc);border-radius:12px;background:color-mix(in srgb,var(--acc) 14%,transparent);font-weight:600}
+.srv{margin:10px 0 0;padding:12px 14px;border:3px solid #dc2626;border-radius:12px;background:#fee2e2;color:#7f1d1d;font-weight:700;line-height:1.7}
+@media (prefers-color-scheme:dark){.srv{background:#3b1111;color:#fecaca;border-color:#f87171}}
+.srv b{font-size:1.15em}
+#carbQty{display:block;margin-top:4px;color:var(--mut)}
 #msg{color:#b45309;min-height:1.5em}
 details{margin-top:18px}
 summary{cursor:pointer;color:var(--mut)}
@@ -73,7 +76,7 @@ details button{flex:1}
   <section id="card" hidden>
     <h2 id="nm"></h2><small id="bcTxt"></small>
     <div id="srv" class="srv"></div>
-    <div class="carb"><b id="carbs">0</b>جم كربوهيدرات في الكمية المختارة</div>
+    <div class="carb"><b id="carbs">0</b>جم كربوهيدرات في الكمية المختارة<small id="carbQty"></small></div>
     <label class="mut" id="ulbl">الكمية التي ستتناولها (جم/مل)</label>
     <div class="qty"><button id="minus">−</button><input id="g" type="number" inputmode="decimal" min="0" step="1"><button id="plus">+</button></div>
     <div class="chips" id="chips"></div>
@@ -202,7 +205,8 @@ function show(it){
   const u=it.u||'جم/مل';
   $('#ulbl').textContent='الكمية التي ستتناولها ('+u+')';
   $('#nm').textContent=it.name;$('#bcTxt').textContent=(it.bc?'الباركود: '+it.bc+' · ':'')+'حجم الحصة: '+it.s+' '+u;
-  $('#srv').textContent='⚠️ تأكد من حجم الحصة التي ستتناولها. حجم الحصة المسجّل في الملف: '+it.s+' '+u;
+  $('#srv').innerHTML='⚠️ <b>تنبيه: تأكد من حجم الحصة التي ستتناولها!</b><br>حجم الحصة المسجّل في الملف: <b></b><br>إن كانت كميتك مختلفة فعدّلها أدناه قبل الاعتماد على الرقم.';
+  $('#srv').querySelector('b:nth-of-type(2)').textContent=it.s+' '+u;
   $('#g').value=it.s;
   $('#chips').innerHTML='';
   [[0.5,'½ حصة'],[1,'حصة'],[1.5,'1½ حصة'],[2,'حصتان']].forEach(([m,l])=>{
@@ -214,6 +218,7 @@ function upd(){
   if(!cur)return;
   const g=Math.max(0,parseFloat($('#g').value)||0),k=g/cur.s;
   $('#carbs').textContent=r0(cur.c*k);
+  $('#carbQty').textContent='محسوبة لكمية: '+r1(g)+' '+(cur.u||'جم/مل');
   document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',Math.abs(cur.s*b.dataset.m-g)<0.05));
   const rows=[['الألياف',cur.fiber],['السكريات',cur.sugar],['الدهون',cur.fat],['البروتين',cur.prot]].filter(r=>r[1]!=null);
   let h=rows.map(([l,v])=>`<tr><td>${l}</td><td>${r0(v*k)} جم</td></tr>`).join('');
